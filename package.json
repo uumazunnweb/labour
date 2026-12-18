@@ -1,0 +1,33 @@
+{
+  "name": "labour-congress-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Labour Congress Management System API (Express + Prisma + PostgreSQL)",
+  "main": "src/server.js",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "start": "prisma migrate deploy && node src/server.js",
+    "dev": "node src/server.js",
+    "migrate": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^2.0.2",
+    "prisma": "6.19.3",
+    "qrcode": "^1.5.4",
+    "@prisma/adapter-pg": "6.19.3",
+    "pg": "^8.13.1"
+  }
+}

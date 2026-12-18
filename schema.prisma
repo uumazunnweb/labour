@@ -1,0 +1,402 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Setting {
+ key String @id
+ value String
+}
+model Counter {
+ key String @id
+ last Int @default(0)
+}
+model ModuleSwitch {
+ key String @id
+ enabled Boolean @default(true)
+}
+model FileBlob {
+ id String @id @default(uuid())
+ name String
+ mime String
+ size Int
+ data Bytes
+ createdAt DateTime @default(now())
+}
+model User {
+ id String @id @default(uuid())
+ displayId String @unique
+ email String? @unique
+ phone String? @unique
+ passwordHash String
+ fullName String
+ roleKey String
+ status String @default("active")
+ mustChangePw Boolean @default(true)
+ extra Json?
+ unionId String?
+ branchId String?
+ memberId String? @unique
+ lastLoginAt DateTime?
+ createdAt DateTime @default(now())
+ grants StaffGrant[]
+ @@index([roleKey])
+}
+model StaffGrant {
+ id String @id @default(uuid())
+ userId String
+ module String
+ level String @default("read")
+ user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ @@unique([userId, module])
+}
+model Union {
+ id String @id @default(uuid())
+ regNo String @unique
+ name String @unique
+ shortName String?
+ sector String?
+ certificateNo String?
+ president String?
+ generalSecretary String?
+ phone String?
+ email String?
+ address String?
+ state String?
+ status String @default("active")
+ affiliatedAt DateTime?
+ percentOverride Decimal? @db.Decimal(5,2)
+ notes String?
+ createdAt DateTime @default(now())
+ branches Branch[]
+ members Member[]
+}
+model Employer {
+ id String @id @default(uuid())
+ regNo String @unique
+ name String
+ sector String?
+ ownership String?
+ address String?
+ lga String?
+ contactPerson String?
+ phone String?
+ status String @default("active")
+ createdAt DateTime @default(now())
+ members Member[]
+ branches Branch[]
+}
+model Branch {
+ id String @id @default(uuid())
+ regNo String @unique
+ unionId String
+ employerId String?
+ name String
+ state String?
+ lga String?
+ chairperson String?
+ secretary String?
+ status String @default("active")
+ createdAt DateTime @default(now())
+ union Union @relation(fields: [unionId], references: [id])
+ employer Employer? @relation(fields: [employerId], references: [id])
+ members Member[]
+ @@index([unionId])
+}
+model Member {
+ id String @id @default(uuid())
+ regNo String @unique
+ fullName String
+ photoId String?
+ gender String?
+ dateOfBirth DateTime? @db.Date
+ maritalStatus String?
+ unionId String
+ branchId String?
+ employerId String?
+ jobTitle String?
+ gradeLevel String?
+ staffNo String?
+ state String?
+ lga String?
+ nin String?
+ phone String?
+ email String?
+ address String?
+ dateJoined DateTime? @db.Date
+ status String @default("active")
+ checkoff Boolean @default(true)
+ monthlyDues Decimal @default(0) @db.Decimal(14,2)
+ nextOfKinName String?
+ nextOfKinPhone String?
+ nextOfKinRelation String?
+ notes String?
+ createdAt DateTime @default(now())
+ union Union @relation(fields: [unionId], references: [id])
+ branch Branch? @relation(fields: [branchId], references: [id])
+ employer Employer? @relation(fields: [employerId], references: [id])
+ dues DuesPayment[]
+ @@index([unionId])
+ @@index([branchId])
+}
+model DuesPayment {
+ id String @id @default(uuid())
+ regNo String @unique
+ memberId String
+ unionId String
+ period String
+ amount Decimal @db.Decimal(14,2)
+ method String?
+ source String @default("direct")
+ paidOn DateTime @default(now()) @db.Date
+ recordedById String?
+ createdAt DateTime @default(now())
+ member Member @relation(fields: [memberId], references: [id])
+ @@unique([memberId, period])
+ @@index([unionId, period])
+}
+model Remittance {
+ id String @id @default(uuid())
+ regNo String @unique
+ unionId String
+ period String
+ membersCount Int
+ totalDues Decimal @db.Decimal(14,2)
+ percent Decimal @db.Decimal(5,2)
+ amountDue Decimal @db.Decimal(14,2)
+ amountPaid Decimal @default(0) @db.Decimal(14,2)
+ status String @default("pending")
+ reference String?
+ paidOn DateTime? @db.Date
+ recordedById String?
+ createdAt DateTime @default(now())
+ @@unique([unionId, period])
+}
+model Transaction {
+ id String @id @default(uuid())
+ regNo String @unique
+ txnType String
+ category String
+ amount Decimal @db.Decimal(14,2)
+ txnDate DateTime @default(now()) @db.Date
+ payee String?
+ unionId String?
+ reference String?
+ description String?
+ recordedById String?
+ createdAt DateTime @default(now())
+}
+model Dispute {
+ id String @id @default(uuid())
+ regNo String @unique
+ kind String @default("individual")
+ category String
+ title String
+ description String?
+ memberId String?
+ unionId String?
+ branchId String?
+ employerId String?
+ stage String @default("reported")
+ status String @default("open")
+ priority String @default("normal")
+ confidential Boolean @default(false)
+ assignedToId String?
+ reportedById String?
+ outcome String?
+ openedAt DateTime @default(now())
+ resolvedAt DateTime?
+ notes DisputeNote[]
+ @@index([unionId])
+}
+model DisputeNote {
+ id String @id @default(uuid())
+ disputeId String
+ authorId String?
+ note String
+ createdAt DateTime @default(now())
+ dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+}
+model Negotiation {
+ id String @id @default(uuid())
+ regNo String @unique
+ title String
+ unionId String?
+ employerId String?
+ status String @default("demands")
+ demands String?
+ startedAt DateTime? @db.Date
+ agreedAt DateTime? @db.Date
+ outcome String?
+ createdById String?
+ createdAt DateTime @default(now())
+ sessions NegotiationSession[]
+}
+model NegotiationSession {
+ id String @id @default(uuid())
+ negotiationId String
+ heldOn DateTime @db.Date
+ venue String?
+ notes String?
+ outcome String?
+ createdAt DateTime @default(now())
+ negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+}
+model IndustrialAction {
+ id String @id @default(uuid())
+ regNo String @unique
+ title String
+ actionType String
+ reason String?
+ unionId String?
+ employerId String?
+ ultimatumDate DateTime? @db.Date
+ status String @default("proposed")
+ ballotYes Int?
+ ballotNo Int?
+ ballotAbstain Int?
+ presidentApprovedById String?
+ presidentApprovedAt DateTime?
+ secretaryApprovedById String?
+ secretaryApprovedAt DateTime?
+ startDate DateTime? @db.Date
+ endDate DateTime? @db.Date
+ complianceNotes String?
+ createdById String?
+ createdAt DateTime @default(now())
+}
+model Welfare {
+ id String @id @default(uuid())
+ regNo String @unique
+ memberId String
+ unionId String?
+ kind String
+ amount Decimal? @db.Decimal(14,2)
+ description String?
+ status String @default("requested")
+ requestedById String?
+ approvedById String?
+ paidById String?
+ decidedAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([memberId])
+}
+model Meeting {
+ id String @id @default(uuid())
+ regNo String @unique
+ meetingType String
+ title String
+ unionId String?
+ heldOn DateTime
+ venue String?
+ agenda String?
+ minutes String?
+ attendance Json?
+ resolutions Json?
+ status String @default("scheduled")
+ createdById String?
+ createdAt DateTime @default(now())
+}
+model Activity {
+ id String @id @default(uuid())
+ regNo String @unique
+ kind String
+ title String
+ unionId String?
+ heldOn DateTime
+ venue String?
+ attendees Int?
+ notes String?
+ status String @default("planned")
+ createdById String?
+ createdAt DateTime @default(now())
+}
+model Circular {
+ id String @id @default(uuid())
+ regNo String @unique
+ title String
+ body String
+ audience String @default("all")
+ unionId String?
+ published Boolean @default(true)
+ createdById String?
+ createdAt DateTime @default(now())
+}
+model Notification {
+ id String @id @default(uuid())
+ userId String
+ title String
+ body String?
+ read Boolean @default(false)
+ createdAt DateTime @default(now())
+ @@index([userId, read])
+}
+model ChatMessage {
+ id String @id @default(uuid())
+ fromId String
+ toId String
+ body String
+ readAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([toId, readAt])
+ @@index([fromId, toId])
+}
+model ChatGroup {
+ id String @id @default(uuid())
+ name String
+ createdById String
+ createdAt DateTime @default(now())
+ members ChatGroupMember[]
+ messages ChatGroupMessage[]
+}
+model ChatGroupMember {
+ id String @id @default(uuid())
+ groupId String
+ userId String
+ group ChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+ @@unique([groupId, userId])
+}
+model ChatGroupMessage {
+ id String @id @default(uuid())
+ groupId String
+ fromId String
+ body String
+ createdAt DateTime @default(now())
+ group ChatGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+ @@index([groupId, createdAt])
+}
+model Document {
+ id String @id @default(uuid())
+ regNo String @unique
+ title String
+ category String
+ description String?
+ fileId String?
+ unionId String?
+ memberId String?
+ confidential Boolean @default(false)
+ createdById String?
+ createdAt DateTime @default(now())
+}
+model AuditLog {
+ id String @id @default(uuid())
+ userId String?
+ action String
+ entity String?
+ entityId String?
+ detail Json?
+ ip String?
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+}
+model ApiKey {
+ id String @id @default(uuid())
+ name String
+ keyHash String @unique
+ revoked Boolean @default(false)
+ createdById String?
+ createdAt DateTime @default(now())
+}
